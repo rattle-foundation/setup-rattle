@@ -79,7 +79,7 @@ If you prefer to write `run: cargo-rattle prove` yourself, do. The summary is a 
 
 ## Cache
 
-The archive is 643 MB for Linux in preview 1 (a `tar.xz` of about 290 MB from preview 2 on) and 53 MB for Windows. With `cache: true` the archive is kept in GitHub's cache, under a key made from the version and the sum, and a run that finds it does not download it again. A repository's cache holds 10 GB, and an entry that is not used for seven days is removed.
+The archive is 643 MB for Linux in preview 1 (a `tar.xz` of 311 MB from preview 2 on) and 53 MB for Windows. With `cache: true` the archive is kept in GitHub's cache, under a key made from the version and the sum, and a run that finds it does not download it again. A repository's cache holds 10 GB, and an entry that is not used for seven days is removed.
 
 The cache is not trusted: the archive is checked against its sha256 after it is restored, as after a download, and a file that does not match is thrown away and fetched again. Only the archive is cached, never the unpacked files, because those cannot be checked quickly.
 
@@ -93,7 +93,7 @@ The cache is not trusted: the archive is checked against its sha256 after it is 
 | Whole install step, no cache | 21, 22, 34 | 4 |
 | Whole install step, cache hit | 16, 30 | 4 |
 
-The numbers are few and they scatter: unpacking the same archive took 13 to 29 seconds, and that is most of the install. Restoring 612 MB from the cache took about as long as downloading it from GitHub, so the cache saves nothing on a hosted runner and uses up 612 MB of the 10 GB that a repository has, which other caches of yours may need. Preview 2's Linux archive is a third of that size, so it gains even less. It can help a self-hosted runner with a slow connection to GitHub: set `cache: true`. I did not measure caching the unpacked folder: it cannot be checked quickly, and unpacking is the part that would be saved.
+The numbers are few and they scatter: unpacking the same archive took 13 to 29 seconds, and that is most of the install. Restoring 612 MB from the cache took about as long as downloading it from GitHub, so the cache saves nothing on a hosted runner and uses up 612 MB of the 10 GB that a repository has, which other caches of yours may need. Preview 2's Linux archive is about half that size, so it gains even less. It can help a self-hosted runner with a slow connection to GitHub: set `cache: true`. I did not measure caching the unpacked folder: it cannot be checked quickly, and unpacking is the part that would be saved.
 
 ## What you are trusting
 
