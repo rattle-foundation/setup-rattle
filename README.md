@@ -46,7 +46,7 @@ An input is never put into a shell command. It is passed in an environment varia
 
 | Output | |
 |---|---|
-| `installed` | One line, for example `Rattle 0.1.0-preview.2 (commit af85f4ed9041) for linux, sha256 8ee25d608e289451..., downloaded` |
+| `installed` | One line, for example `Rattle 0.1.0-preview.2 (commit af85f4ed9041) for linux, sha256 66f6d9ab1eab50af..., downloaded` |
 | `version`, `commit` | What the package says it is. |
 | `sha256` | The sum that the archive was checked against. |
 | `path` | The folder that was put on the path. |
