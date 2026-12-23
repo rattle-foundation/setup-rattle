@@ -3,5 +3,5 @@
 # A sum is copied from the release's own notes and SHA256SUMS. Add a row only for a release that you checked.
 0.1.0-preview.1	linux	rattle-x86_64-linux.tar.gz	0c37609bf1be35d57847300737f10587097c8cf78534f586b3d6f0f667de8325	643143811
 0.1.0-preview.1	windows	rattle-x86_64-windows.zip	a0dfcbbe0d4941637916777eb5bdad914937d1e0e8b3790d5d16e8a85359fddc	53477308
-0.1.0-preview.2	linux	rattle-x86_64-linux.tar.xz	8ee25d608e2894513cc21c19083a9abc9613d7e8909f29948d76d9b2f6425b1b	311148408
-0.1.0-preview.2	windows	rattle-x86_64-windows.zip	e95c2c5b51b349eba95ea8abd85551b8864b3b355868154a7ff1ec44813cc1ad	53563403
+0.1.0-preview.2	linux	rattle-x86_64-linux.tar.xz	66f6d9ab1eab50afab4fb327db193996cc01487e0e582042742ddf9201189d79	311381280
+0.1.0-preview.2	windows	rattle-x86_64-windows.zip	3322bc405f150385acb5e304ddab8dc5dbf1b10bbc75e21187eb7cd05106ec1a	53866448
