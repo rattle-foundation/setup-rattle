@@ -1,0 +1,83 @@
+name: Set up Rattle
+description: Install a release of Rattle on Ubuntu or Windows, check its sha256, and put cargo-rattle on the path. After it, cargo-rattle prove works on Ubuntu.
+author: Rattle contributors
+branding:
+  icon: check-circle
+  color: gray-dark
+
+inputs:
+  version:
+    description: The release to install, as 0.1.0-preview.1. The default is the one this version of the action was made for.
+    default: 0.1.0-preview.1
+  sha256:
+    description: The sha256 of the archive. Needed only for a release that this action does not know yet; for a known one it must equal the sum that the action has.
+    default: ""
+  cache:
+    description: Keep the downloaded archive in GitHub's cache, by version. It is checked against its sha256 every time, so a cache is not trusted. Off by default, because on a hosted runner the cache is not faster than the download (see the README).
+    default: "false"
+  summary:
+    description: Write what was installed into the job summary.
+    default: "true"
+
+outputs:
+  installed:
+    description: One line that says what was installed, for example "Rattle 0.1.0-preview.1 (commit 57318d650629) for linux".
+    value: ${{ steps.install.outputs.installed }}
+  version:
+    description: The version that was installed.
+    value: ${{ steps.install.outputs.version }}
+  commit:
+    description: The commit of Rattle that the package was built from.
+    value: ${{ steps.install.outputs.commit }}
+  sha256:
+    description: The sha256 that the archive was checked against.
+    value: ${{ steps.install.outputs.sha256 }}
+  path:
+    description: The folder that was put on the path.
+    value: ${{ steps.install.outputs.path }}
+  can-prove:
+    description: "true if cargo-rattle prove can work on this runner (Ubuntu), false if it cannot (Windows: the compiler has no model of Windows yet)."
+    value: ${{ steps.install.outputs.can-prove }}
+  cache-hit:
+    description: "true if the archive came from the cache."
+    value: ${{ steps.restore.outputs.cache-hit || 'false' }}
+
+runs:
+  using: composite
+  steps:
+    - name: Plan the install
+      id: plan
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_SHA256: ${{ inputs.sha256 }}
+      run: bash "$ACTION_PATH/install.sh" plan
+
+    - name: Restore the archive from the cache
+      id: restore
+      if: ${{ inputs.cache == 'true' }}
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.plan.outputs.download-dir }}
+        key: ${{ steps.plan.outputs.key }}
+
+    - name: Install Rattle
+      id: install
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        VERSION: ${{ steps.plan.outputs.version }}
+        PLATFORM: ${{ steps.plan.outputs.platform }}
+        ASSET: ${{ steps.plan.outputs.asset }}
+        SHA256: ${{ steps.plan.outputs.sha256 }}
+        URL: ${{ steps.plan.outputs.url }}
+        SUMMARY: ${{ inputs.summary }}
+      run: bash "$ACTION_PATH/install.sh" install
+
+    - name: Save the archive to the cache
+      if: ${{ inputs.cache == 'true' && steps.restore.outputs.cache-hit != 'true' }}
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.plan.outputs.download-dir }}
+        key: ${{ steps.plan.outputs.key }}

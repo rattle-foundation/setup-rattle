@@ -1,0 +1,6 @@
+rules:
+  # The tests run the action of the same commit, which `actions/checkout` has put on disk.
+  # GitHub's `$/` syntax says it better, but actionlint (1.7.12) does not read it yet.
+  self-repository:
+    ignore:
+      - test.yml

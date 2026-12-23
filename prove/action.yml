@@ -1,0 +1,30 @@
+name: Prove with Rattle
+description: Run cargo-rattle prove, and put the result into the job summary. A refusal comes with its counterexample, and the job is red. Use it after setup-rattle, on Ubuntu.
+author: Rattle contributors
+branding:
+  icon: check-circle
+  color: gray-dark
+
+inputs:
+  working-directory:
+    description: The folder of the package, the one that holds Rattle.json.
+    default: .
+
+outputs:
+  result:
+    description: "proved if every step ran and passed, otherwise not-proved."
+    value: ${{ steps.prove.outputs.result }}
+  seconds:
+    description: How long the proof took, in seconds, as the job measured it.
+    value: ${{ steps.prove.outputs.seconds }}
+
+runs:
+  using: composite
+  steps:
+    - name: Prove
+      id: prove
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        WORKING_DIRECTORY: ${{ inputs.working-directory }}
+      run: bash "$ACTION_PATH/run.sh"

@@ -1,0 +1,5 @@
+# The releases this action knows, and the sha256 that each archive must have.
+# version<TAB>platform<TAB>archive<TAB>sha256<TAB>bytes
+# A sum is copied from the release's own notes and SHA256SUMS. Add a row only for a release that you checked.
+0.1.0-preview.1	linux	rattle-x86_64-linux.tar.gz	0c37609bf1be35d57847300737f10587097c8cf78534f586b3d6f0f667de8325	643143811
+0.1.0-preview.1	windows	rattle-x86_64-windows.zip	a0dfcbbe0d4941637916777eb5bdad914937d1e0e8b3790d5d16e8a85359fddc	53477308

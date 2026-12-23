@@ -1,0 +1,23 @@
+    Checking the proof kit of /home/you/rattle-x86_64-linux
+     Proving hello v0.1.0 (.)
+error: `double` has goals that proofs/ doesn't answer
+ --> src/main.rt:4:1
+  |
+4 | fn double(x: u8) -> u8
+  | ^
+      this-call : ThisCall
+      args : { x : ℕ; }
+    goal overflow_add-result, line 8 : (args.x + args.x) < (2 ^ 8)
+    goal returns, line 8 : ⟦result ≡ x + x⟧ where x = args.x, result = args.x + args.x
+    to have the default tactic try every goal, put this line in proofs/Lib.antt:
+      pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
+
+error: the function around this uses `std::fmt::printing::output::impl-Arguments::begin`, which may do any IO
+  --> src/main.rt:12:5
+   |
+12 |     println!("Hello, Rattle! Twice 21 is {}.", double(21));
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    mark the function `#[unconfined]`
+
+found 2 errors
+error: the theorem of `hello` failed, so nothing is proved

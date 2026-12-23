@@ -1,0 +1,120 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  summary-script:
+    name: The summary script
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -I -m unittest discover -s tests -v
+
+  install:
+    name: Install on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./
+        id: setup
+
+      - name: Check what the action says
+        shell: bash
+        env:
+          INSTALLED: ${{ steps.setup.outputs.installed }}
+          VERSION: ${{ steps.setup.outputs.version }}
+          CAN_PROVE: ${{ steps.setup.outputs.can-prove }}
+          RUNNER_NAME_OS: ${{ runner.os }}
+        run: |
+          echo "$INSTALLED"
+          [[ $INSTALLED == "Rattle $VERSION "* ]]
+          if [[ $RUNNER_NAME_OS == Linux ]]; then expected=true; else expected=false; fi
+          [[ $CAN_PROVE == "$expected" ]]
+
+      - name: A new package
+        shell: bash
+        run: |
+          cargo-rattle --version
+          cargo-rattle new hello
+          cd hello
+          mkdir -p proofs
+          if [ ! -f proofs/Lib.antt ]; then
+            echo 'pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic' > proofs/Lib.antt
+          fi
+          if ! grep -q unconfined src/main.rt; then
+            sed -i 's/^fn main() {/#[unconfined]\nfn main() {/' src/main.rt
+          fi
+
+      - name: Prove it
+        if: ${{ runner.os == 'Linux' }}
+        uses: ./prove
+        with:
+          working-directory: hello
+
+      - name: Break the contract
+        if: ${{ runner.os == 'Linux' }}
+        shell: bash
+        run: sed -i 's/result ≡ x + x/result ≡ x + x + 1/' hello/src/main.rt
+
+      - name: Prove it again, and expect a refusal
+        id: refused
+        if: ${{ runner.os == 'Linux' }}
+        continue-on-error: true
+        uses: ./prove
+        with:
+          working-directory: hello
+
+      - name: The refusal made the job red
+        if: ${{ runner.os == 'Linux' && steps.refused.outcome != 'failure' }}
+        shell: bash
+        run: |
+          echo "::error::A false contract was not refused."
+          exit 1
+
+      - name: Build and run on Windows
+        if: ${{ runner.os == 'Windows' }}
+        run: |
+          cd hello
+          cargo-rattle run
+
+  unknown-version:
+    name: An unknown release is refused
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: unknown
+        continue-on-error: true
+        uses: ./
+        with:
+          version: 0.0.0-nothing.1
+      - name: It failed
+        if: ${{ steps.unknown.outcome != 'failure' }}
+        shell: bash
+        run: |
+          echo "::error::An unknown release was installed without a sum."
+          exit 1
