@@ -35,7 +35,7 @@ It installs a release of Rattle, on `ubuntu-latest` or `windows-latest` (x86-64 
 
 | Input | Default | |
 |---|---|---|
-| `version` | `0.1.0-preview.1` | The release, written like `0.1.0-preview.1`. Pin it. The default is the release that this version of the action was made for. |
+| `version` | `0.1.0-preview.2` | The release, written like `0.1.0-preview.2`. Pin it. The default is the release that this version of the action was made for. |
 | `sha256` | none | The sha256 of the archive. Needed only for a release that `versions.tsv` does not have. For one that it has, the sum must agree with the table, or the action stops. |
 | `cache` | `false` | Keep the downloaded archive in GitHub's cache, by version. See [Cache](#cache) for why it is off. |
 | `summary` | `true` | Write what was installed into the job summary. |
@@ -46,7 +46,7 @@ An input is never put into a shell command. It is passed in an environment varia
 
 | Output | |
 |---|---|
-| `installed` | One line, for example `Rattle 0.1.0-preview.1 (commit 57318d650629) for linux, sha256 0c37609bf1be35d5..., downloaded` |
+| `installed` | One line, for example `Rattle 0.1.0-preview.2 (commit af85f4ed9041) for linux, sha256 8ee25d608e289451..., downloaded` |
 | `version`, `commit` | What the package says it is. |
 | `sha256` | The sum that the archive was checked against. |
 | `path` | The folder that was put on the path. |

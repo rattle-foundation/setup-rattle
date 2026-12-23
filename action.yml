@@ -7,8 +7,8 @@ branding:
 
 inputs:
   version:
-    description: The release to install, as 0.1.0-preview.1. The default is the one this version of the action was made for.
-    default: 0.1.0-preview.1
+    description: The release to install, as 0.1.0-preview.2. The default is the one this version of the action was made for.
+    default: 0.1.0-preview.2
   sha256:
     description: The sha256 of the archive. Needed only for a release that this action does not know yet; for a known one it must equal the sum that the action has.
     default: ""
@@ -21,7 +21,7 @@ inputs:
 
 outputs:
   installed:
-    description: One line that says what was installed, for example "Rattle 0.1.0-preview.1 (commit 57318d650629) for linux".
+    description: One line that says what was installed, for example "Rattle 0.1.0-preview.2 (commit af85f4ed9041) for linux".
     value: ${{ steps.install.outputs.installed }}
   version:
     description: The version that was installed.
