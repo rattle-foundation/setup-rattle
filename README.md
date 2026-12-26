@@ -26,8 +26,8 @@ If you want a repository that has all this already, with a function to change, u
 It installs a release of Rattle, on `ubuntu-latest` or `windows-latest` (x86-64 only), and puts `cargo-rattle` and `rattle` on the path of the steps after it. Then `cargo-rattle prove` works.
 
 1. It decides which package to get, and refuses what it does not know. The sha256 of every package that it knows is written in this action itself, in [`versions.tsv`](versions.tsv). A release that is not there is refused unless you give its sha256.
-2. It downloads the package from the release page of `rattle-foundation/rattle`, or takes it from the cache.
-3. It checks the sha256, every time, also for a cached file. A wrong sum stops the job before anything is unpacked.
+2. It downloads the package from the release page of `rattle-foundation/rattle`.
+3. It checks the sha256, every time. A wrong sum stops the job before anything is unpacked.
 4. It unpacks the package, checks that its `VERSION` is the one you asked for, starts `cargo-rattle --version`, and adds the folder to the path.
 5. It says what it did: in the log, in the output `installed`, and in the job summary.
 
@@ -37,7 +37,7 @@ It installs a release of Rattle, on `ubuntu-latest` or `windows-latest` (x86-64 
 |---|---|---|
 | `version` | `0.1.0-preview.3` | The release, written like `0.1.0-preview.3`. Pin it. The default is the release that this version of the action was made for. |
 | `sha256` | none | The sha256 of the archive. Needed only for a release that `versions.tsv` does not have. For one that it has, the sum must agree with the table, or the action stops. |
-| `cache` | `false` | Keep the downloaded archive in GitHub's cache, by version. See [Cache](#cache) for why it is off. |
+| `cache` | `false` | Does nothing. `true` gives a warning. See [No cache](#no-cache). |
 | `summary` | `true` | Write what was installed into the job summary. |
 
 An input is never put into a shell command. It is passed in an environment variable and checked first: a version must look like a version, a sum like 64 hexadecimal digits.
@@ -51,7 +51,7 @@ An input is never put into a shell command. It is passed in an environment varia
 | `sha256` | The sum that the archive was checked against. |
 | `path` | The folder that was put on the path. |
 | `can-prove` | `true` on Ubuntu, `false` on Windows. |
-| `cache-hit` | `true` if the archive came from the cache. |
+| `cache-hit` | Always `false`. |
 
 ### Windows cannot prove yet
 
@@ -68,7 +68,7 @@ macOS and ARM runners have no package. The action stops there and says so.
 `rattle-foundation/setup-rattle/prove` runs `cargo-rattle prove` in the folder of your package (`working-directory`, default `.`), and then reads what it printed.
 
 - **Proved:** the summary says `Proved`, the steps and the seconds, and the compiler. The job is green only if the status is 0 and the word `Proved` is in the output. A silent zero is not a proof.
-- **Refused:** the summary starts with the counterexample if the checker found one (`a = 2147483648, b = 2147483648`), then the function, the goal and the line, then everything that `prove` printed, folded. Each refused goal is also an annotation on its line in the pull request. The job is red.
+- **Refused:** the summary starts with the counterexample if the checker found one (`a = 2147483648, b = 2147483648`), then the function, the goal and the line, then everything that `prove` printed, folded. Each refused goal is also an annotation on its line in the pull request. The job is red. What `prove` prints quotes your code, so GitHub's workflow commands are switched off while it prints.
 - **Anything else** (a type error, no proof kit): the job is red, and the summary shows the log.
 
 Outputs: `result` (`proved` or `not-proved`) and `seconds`.
@@ -77,27 +77,17 @@ The text that `prove` prints is read as the releases in `versions.tsv` print it.
 
 If you prefer to write `run: cargo-rattle prove` yourself, do. The summary is a convenience.
 
-## Cache
+## No cache
 
-The archive is 643 MB for Linux in preview 1 (a `tar.xz` of about 310 MB from preview 2 on) and 53 to 65 MB for Windows. With `cache: true` the archive is kept in GitHub's cache, under a key made from the version and the sum, and a run that finds it does not download it again. A repository's cache holds 10 GB, and an entry that is not used for seven days is removed.
+The archive is downloaded in every run, from the release page. The action used to offer `cache: true`. It does not any more: restoring an entry of GitHub's cache can write files outside the folder that was saved, so checking the archive's sum afterwards is not enough. A wrong green **Proved** is worse than a download.
 
-The cache is not trusted: the archive is checked against its sha256 after it is restored, as after a download, and a file that does not match is thrown away and fetched again. Only the archive is cached, never the unpacked files, because those cannot be checked quickly.
+The input `cache` is still accepted, so that your workflow keeps working. With `true` the run gets a warning, and you can remove the line. On `ubuntu-latest` the cache was not faster than the download anyway (measured with preview 1, on 23 December 2026).
 
-**It is off by default, because it did not make a run faster.** I measured it on `ubuntu-latest` and `windows-latest` with preview 1, on 23 December 2026. Seconds, from the log of each run:
-
-| | Linux, 643 MB | Windows, 53 MB |
-|---|---|---|
-| Download from the release page, no cache | 4, 6, 18 (three runs) | 1 |
-| Restore from the cache, then the sum check | 6 + 1, 9 + 1 (two runs) | 1 + 0 |
-| Save to the cache, on the first run | 6 | 3 |
-| Whole install step, no cache | 21, 22, 34 | 4 |
-| Whole install step, cache hit | 16, 30 | 4 |
-
-The numbers are few and they scatter: unpacking the same archive took 13 to 29 seconds, and that is most of the install. Restoring 612 MB from the cache took about as long as downloading it from GitHub, so the cache saves nothing on a hosted runner and uses up 612 MB of the 10 GB that a repository has, which other caches of yours may need. Preview 2's Linux archive is about half that size, so it gains even less. It can help a self-hosted runner with a slow connection to GitHub: set `cache: true`. I did not measure caching the unpacked folder: it cannot be checked quickly, and unpacking is the part that would be saved.
+This is about this action only. If other steps of your workflow restore a cache before the proof, the same holds for them: keep the job that proves free of caches.
 
 ## What you are trusting
 
-- **This action** pins GitHub's own actions (`actions/cache`) to full commits. It uses no other action, no Node bundle and no download except the release page of `rattle-foundation/rattle` over HTTPS.
+- **This action** uses no other action, no cache, no Node bundle and no download except the release page of `rattle-foundation/rattle` over HTTPS.
 - **The sum** is the one in `versions.tsv`, which you can read and which a maintainer of this action changes by a reviewed commit. It shows that the file is the one that was published. Nothing is signed yet, so it does not show who made it.
 - **Rattle itself** is a preview. Its checker is not itself verified, and a contract can say too little. A green job says that the code meets its contracts. Read [the threat model](https://github.com/rattle-foundation/rattle/blob/main/rattle/docs/THREAT_MODEL.md) before you rely on it.
 - **A pull request can change your workflow and your code.** Use the `pull_request` event and give the job no secrets, as in the example above. Do not use `pull_request_target` with this action.

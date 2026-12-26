@@ -17,9 +17,23 @@ if [[ ${RUNNER_OS:-} == Windows ]]; then
   python=python
 fi
 
+# `prove` quotes lines of the code it checks, and GitHub reads `::name::` and `##[name]` in a step's
+# output as commands. They are switched off while it prints, until a word that the code cannot know.
+token=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
+if [[ ${#token} -ne 32 ]]; then
+  echo "::error title=Rattle::Could not make a random token."
+  exit 2
+fi
+# The empty line first: the command counts only at the start of a line.
+resume() { printf '\n::%s::\n' "$token"; }
+
 start=$SECONDS
+echo "::stop-commands::$token"
+trap resume EXIT
 "$tool" prove 2>&1 | tee "$log"
 status=${PIPESTATUS[0]}
+resume
+trap - EXIT
 took=$((SECONDS - start))
 
 compiler=$("$tool" --version 2>/dev/null | head -n 1)

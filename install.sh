@@ -35,6 +35,12 @@ known_versions() {
 }
 
 plan() {
+  # A restored cache entry can write files anywhere the runner user can, also outside the folder it
+  # was saved from. A sum checked afterwards cannot make up for that, so there is no cache.
+  if [[ ${INPUT_CACHE:-false} == true ]]; then
+    echo "::warning title=setup-rattle::The input 'cache' does nothing any more: the archive is downloaded in every run. You can remove the line."
+  fi
+
   local version=${INPUT_VERSION#v}
   if ! [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$ ]]; then
     die "version '$(safe "$INPUT_VERSION")' is not a release name. Write it as 0.1.0-preview.1."
@@ -90,7 +96,6 @@ plan() {
     fi
   fi
 
-  local dir="$TEMP_DIR/setup-rattle"
   {
     echo "version=$version"
     echo "platform=$platform"
@@ -98,8 +103,6 @@ plan() {
     echo "sha256=$sum"
     echo "known=$known"
     echo "url=$BASE/v$version/$asset"
-    echo "download-dir=$dir/download"
-    echo "key=setup-rattle-1-$platform-$version-${sum:0:16}"
   } >>"$GITHUB_OUTPUT"
 }
 
@@ -123,28 +126,17 @@ install() {
   local archive="$dl/$ASSET"
   mkdir -p "$dl" "$dest"
 
-  local from="downloaded" t0=$SECONDS
-  if [[ -f $archive ]]; then
-    # From the cache. It is checked like a fresh download: a cache is not trusted.
-    if [[ $(sha_of "$archive") == "$SHA256" ]]; then
-      from="restored from the cache"
-    else
-      echo "::warning title=setup-rattle::The cached archive did not match its sum, so it was thrown away and downloaded again."
-      rm -f "$archive"
-    fi
+  local t0=$SECONDS
+  curl --fail --silent --show-error --location --retry 5 --retry-delay 3 --retry-all-errors \
+    --proto '=https' --proto-redir '=https' --tlsv1.2 --output "$archive.part" "$URL" ||
+    die "Could not download $URL."
+  local got
+  got=$(sha_of "$archive.part")
+  if [[ $got != "$SHA256" ]]; then
+    rm -f "$archive.part"
+    die "The sha256 of $ASSET is $got, and it has to be $SHA256. The file was thrown away and nothing was installed."
   fi
-  if [[ ! -f $archive ]]; then
-    curl --fail --silent --show-error --location --retry 5 --retry-delay 3 --retry-all-errors \
-      --proto '=https' --proto-redir '=https' --tlsv1.2 --output "$archive.part" "$URL" ||
-      die "Could not download $URL."
-    local got
-    got=$(sha_of "$archive.part")
-    if [[ $got != "$SHA256" ]]; then
-      rm -f "$archive.part"
-      die "The sha256 of $ASSET is $got, and it has to be $SHA256. The file was thrown away and nothing was installed."
-    fi
-    mv "$archive.part" "$archive"
-  fi
+  mv "$archive.part" "$archive"
   local t_fetch=$((SECONDS - t0))
 
   t0=$SECONDS
@@ -205,13 +197,13 @@ install() {
     echo "sha256=$SHA256"
     echo "path=$on_path"
     echo "can-prove=$can_prove"
-    echo "installed=Rattle $VERSION (commit ${commit:0:12}) for $PLATFORM, sha256 ${SHA256:0:16}..., $from"
+    echo "installed=Rattle $VERSION (commit ${commit:0:12}) for $PLATFORM, sha256 ${SHA256:0:16}..., downloaded"
   } >>"$GITHUB_OUTPUT"
 
   echo "Rattle $VERSION, commit $commit, $PLATFORM"
   echo "sha256 $SHA256 (checked)"
   echo "$said"
-  echo "archive $from in ${t_fetch}s, unpacked in ${t_unpack}s, ${total}s in all"
+  echo "archive downloaded in ${t_fetch}s, unpacked in ${t_unpack}s, ${total}s in all"
 
   if [[ ${SUMMARY:-true} == true && -n ${GITHUB_STEP_SUMMARY:-} ]]; then
     {
@@ -221,7 +213,6 @@ install() {
       echo "|---|---|"
       echo "| Commit | \`${commit:0:12}\` |"
       echo "| Package | \`$ASSET\`, sha256 \`${SHA256:0:16}...\` checked |"
-      echo "| Archive | $from |"
       echo "| Time | ${total} s (fetch ${t_fetch} s, unpack ${t_unpack} s) |"
       if [[ $can_prove == true ]]; then
         echo "| Can prove | yes |"
