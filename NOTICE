@@ -5,4 +5,4 @@ This is an action for GitHub Actions that installs releases of Rattle
 (https://github.com/rattle-foundation/rattle). It is not affiliated with or
 endorsed by Anthropic PBC. It contains no code of Rattle and no code of the
 actions that are named in the README: it downloads a release of Rattle when it
-runs, and uses GitHub's own actions/cache only when you ask for the cache.
+runs.

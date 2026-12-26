@@ -13,7 +13,7 @@ inputs:
     description: The sha256 of the archive. Needed only for a release that this action does not know yet; for a known one it must equal the sum that the action has.
     default: ""
   cache:
-    description: Keep the downloaded archive in GitHub's cache, by version. It is checked against its sha256 every time, so a cache is not trusted. Off by default, because on a hosted runner the cache is not faster than the download (see the README).
+    description: Does nothing. The archive is downloaded in every run. The input is still accepted, so that workflows that set it keep working, and "true" gives a warning (see the README).
     default: "false"
   summary:
     description: Write what was installed into the job summary.
@@ -39,8 +39,8 @@ outputs:
     description: "true if cargo-rattle prove can work on this runner (Ubuntu), false if it cannot (Windows: the compiler has no model of Windows yet)."
     value: ${{ steps.install.outputs.can-prove }}
   cache-hit:
-    description: "true if the archive came from the cache."
-    value: ${{ steps.restore.outputs.cache-hit || 'false' }}
+    description: "Always false. The action keeps nothing in a cache."
+    value: "false"
 
 runs:
   using: composite
@@ -52,15 +52,8 @@ runs:
         ACTION_PATH: ${{ github.action_path }}
         INPUT_VERSION: ${{ inputs.version }}
         INPUT_SHA256: ${{ inputs.sha256 }}
+        INPUT_CACHE: ${{ inputs.cache }}
       run: bash "$ACTION_PATH/install.sh" plan
-
-    - name: Restore the archive from the cache
-      id: restore
-      if: ${{ inputs.cache == 'true' }}
-      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-      with:
-        path: ${{ steps.plan.outputs.download-dir }}
-        key: ${{ steps.plan.outputs.key }}
 
     - name: Install Rattle
       id: install
@@ -74,10 +67,3 @@ runs:
         URL: ${{ steps.plan.outputs.url }}
         SUMMARY: ${{ inputs.summary }}
       run: bash "$ACTION_PATH/install.sh" install
-
-    - name: Save the archive to the cache
-      if: ${{ inputs.cache == 'true' && steps.restore.outputs.cache-hit != 'true' }}
-      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-      with:
-        path: ${{ steps.plan.outputs.download-dir }}
-        key: ${{ steps.plan.outputs.key }}
