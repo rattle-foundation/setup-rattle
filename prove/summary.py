@@ -15,7 +15,8 @@ import os
 import re
 import sys
 
-PROVED = re.compile(r"^\s*Proved (.+?) \((\d+) steps?, ([0-9.]+)s\)\s*$", re.M)
+# From 0.1.0 on the line names the target after the time: ` for x86_64-linux`.
+PROVED = re.compile(r"^\s*Proved (.+?) \((\d+) steps?, ([0-9.]+)s\)(?: for [a-z0-9_-]+)?\s*$", re.M)
 ERROR_HEAD = re.compile(r"^error(?:\[[^\]\n]*\])?: (.*)$")
 PLACE = re.compile(r"^\s*--> (.+?):(\d+):(\d+)\s*$")
 GOALS_HEAD = re.compile(r"^`(.+)` has goals that (proofs/ doesn't answer|its tactic doesn't prove)$")

@@ -28,6 +28,13 @@ class Summary(unittest.TestCase):
         self.assertIn("4.4 s for the proof", text)
         self.assertIn("`mid`", text)
 
+    def test_proved_names_the_target_since_0_1_0(self):
+        code, annotations, text = run("proved-0.1.0.log", 0)
+        self.assertEqual(code, 0)
+        self.assertEqual(annotations, "")
+        self.assertTrue(text.startswith("## Rattle: proved"))
+        self.assertIn("4.4 s for the proof", text)
+
     def test_refused_names_the_counterexample_first(self):
         code, annotations, text = run("refused.log", 101)
         self.assertEqual(code, 1)
