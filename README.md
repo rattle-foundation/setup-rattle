@@ -35,7 +35,7 @@ It installs a release of Rattle, on `ubuntu-latest` or `windows-latest` (x86-64 
 
 | Input | Default | |
 |---|---|---|
-| `version` | `0.1.0-preview.3` | The release, written like `0.1.0-preview.3`. Pin it. The default is the release that this version of the action was made for. |
+| `version` | `0.1.0` | The release, written like `0.1.0`. Pin it. The default is the release that this version of the action was made for. |
 | `sha256` | none | The sha256 of the archive. Needed only for a release that `versions.tsv` does not have. For one that it has, the sum must agree with the table, or the action stops. |
 | `cache` | `false` | Does nothing. `true` gives a warning. See [No cache](#no-cache). |
 | `summary` | `true` | Write what was installed into the job summary. |
@@ -46,7 +46,7 @@ An input is never put into a shell command. It is passed in an environment varia
 
 | Output | |
 |---|---|
-| `installed` | One line, for example `Rattle 0.1.0-preview.3 (commit 5e4eded2ac55) for linux, sha256 4da9a5f0d677e3e6..., downloaded` |
+| `installed` | One line, for example `Rattle 0.1.0 (commit df87be9e853f) for linux, sha256 0c0d88eb9463ae98..., downloaded` |
 | `version`, `commit` | What the package says it is. |
 | `sha256` | The sum that the archive was checked against. |
 | `path` | The folder that was put on the path. |
@@ -57,7 +57,7 @@ An input is never put into a shell command. It is passed in an environment varia
 
 The Windows package builds and runs Rattle programs, and it proves nothing: the compiler has no model of Windows yet. The action says so, in a warning on the run and a line in the job summary, and `can-prove` is `false`. It does not make the run red, because `cargo-rattle build` and `cargo-rattle run` work. `cargo-rattle prove` on Windows stops with an error of its own. Prove on Ubuntu.
 
-macOS and ARM runners have no package. The action stops there and says so.
+The action installs nothing on macOS and ARM runners. It stops there and says so.
 
 ### Python
 
@@ -89,7 +89,7 @@ This is about this action only. If other steps of your workflow restore a cache 
 
 - **This action** uses no other action, no cache, no Node bundle and no download except the release page of `rattle-foundation/rattle` over HTTPS.
 - **The sum** is the one in `versions.tsv`, which you can read and which a maintainer of this action changes by a reviewed commit. It shows that the file is the one that was published. Nothing is signed yet, so it does not show who made it.
-- **Rattle itself** is a preview. Its checker is not itself verified, and a contract can say too little. A green job says that the code meets its contracts. Read [the threat model](https://github.com/rattle-foundation/rattle/blob/main/rattle/docs/THREAT_MODEL.md) before you rely on it.
+- **Rattle itself** is early. Its checker is not itself verified, and a contract can say too little. A green job says that the code meets its contracts. Read [the threat model](https://github.com/rattle-foundation/rattle/blob/main/rattle/docs/THREAT_MODEL.md) before you rely on it.
 - **A pull request can change your workflow and your code.** Use the `pull_request` event and give the job no secrets, as in the example above. Do not use `pull_request_target` with this action.
 - To pin the action itself, use a commit in place of `v1`: `rattle-foundation/setup-rattle@COMMIT # v1.0.0`.
 

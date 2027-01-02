@@ -43,7 +43,7 @@ plan() {
 
   local version=${INPUT_VERSION#v}
   if ! [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$ ]]; then
-    die "version '$(safe "$INPUT_VERSION")' is not a release name. Write it as 0.1.0-preview.1."
+    die "version '$(safe "$INPUT_VERSION")' is not a release name. Write it as 0.1.0."
   fi
 
   local platform
